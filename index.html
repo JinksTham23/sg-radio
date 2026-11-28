@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0a0a">
+  <meta name="color-scheme" content="dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="新加坡电台">
+  <meta name="description" content="一点就听，不用注册，没有横幅广告、弹窗广告。">
+  <title>新加坡电台</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <style>
+    :root {
+      --bg: #0a0a0a;
+      --text: #f5f5f7;
+      --muted: rgba(245, 245, 247, 0.55);
+      --red: #9e1b2a;
+      --gold: #c99700;
+      --yellow: #f5c518;
+      --btn-grey: rgba(255, 255, 255, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    body {
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: calc(28px + env(safe-area-inset-top)) 24px calc(28px + env(safe-area-inset-bottom));
+    }
+
+    main {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    h1 {
+      font-size: 34px;
+      font-weight: 700;
+      text-align: center;
+      letter-spacing: 0.04em;
+    }
+
+    .subtitle {
+      margin-top: -8px;
+      font-size: 16px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .station {
+      width: 100%;
+      min-height: 88px;
+      padding: 16px 20px;
+      border: 3px solid transparent;
+      border-radius: 16px;
+      cursor: pointer;
+      text-align: left;
+      color: #fff;
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+
+    .station:active { transform: scale(0.98); }
+
+    .station .name {
+      display: block;
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .station .desc {
+      display: block;
+      margin-top: 4px;
+      font-size: 16px;
+      opacity: 0.85;
+    }
+
+    .station.s958 { background: var(--red); }
+    .station.s933 { background: var(--gold); color: #1a1a1a; }
+
+    .station.selected { border-color: var(--yellow); }
+
+    .station.is-loading .name::after {
+      content: " ⋯";
+      opacity: 0.7;
+    }
+
+    .row-btn {
+      width: 100%;
+      min-height: 56px;
+      padding: 0 20px;
+      border: 0;
+      border-radius: 999px;
+      background: var(--btn-grey);
+      color: var(--text);
+      font: inherit;
+      font-size: 19px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: background-color 0.2s ease;
+    }
+
+    .row-btn:active { background: rgba(255, 255, 255, 0.14); }
+
+    .row-btn svg {
+      width: 22px;
+      height: 22px;
+      fill: currentColor;
+      flex: none;
+    }
+
+    .timer.is-on {
+      background: var(--red);
+      color: #fff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .now-playing {
+      min-height: 28px;
+      font-size: 19px;
+      font-weight: 600;
+      text-align: center;
+      color: var(--yellow);
+    }
+
+    .now-playing.idle {
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    .volume-row {
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .volume-row svg {
+      width: 28px;
+      height: 28px;
+      fill: var(--text);
+      flex: none;
+    }
+
+    .volume-row input[type="range"] {
+      flex: 1;
+      appearance: none;
+      -webkit-appearance: none;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.2);
+      outline: none;
+    }
+
+    .volume-row input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #e5484d;
+      border: none;
+      cursor: pointer;
+    }
+
+    .volume-row input[type="range"]::-moz-range-thumb {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #e5484d;
+      border: none;
+      cursor: pointer;
+    }
+
+    .volume-row .vol-label {
+      font-size: 18px;
+      color: var(--text);
+      flex: none;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>新加坡电台</h1>
+    <p class="subtitle">一点就听，不用注册，没有横幅广告、弹窗广告。</p>
+
+    <button class="station s958" id="st-958" type="button">
+      <span class="name">95.8 城市频道</span>
+      <span class="desc">华语新闻、谈话、经典歌曲</span>
+    </button>
+
+    <button class="station s933" id="st-933" type="button">
+      <span class="name">93.3 顶尖流行</span>
+      <span class="desc">最新华语流行音乐</span>
+    </button>
+
+    <button class="row-btn" id="stop" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+      停止
+    </button>
+
+    <button class="row-btn timer" id="timer" type="button">播放 30 分钟后自动停止</button>
+
+    <p class="now-playing idle" id="nowplaying">未播放</p>
+
+    <div class="volume-row">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4.03v8.05A4.47 4.47 0 0 0 16.5 12zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+      <input type="range" id="volume" min="0" max="100" value="100" aria-label="音量">
+      <span class="vol-label">音量</span>
+    </div>
+  </main>
+
+  <script>
+    var STREAMS = {
+      "958": {
+        label: "城市频道 95.8",
+        mediaTitle: "Capital 95.8",
+        url: "https://playerservices.streamtheworld.com/api/livestream-redirect/CAPITAL958FM_PREM.aac"
+      },
+      "933": {
+        label: "顶尖流行 93.3",
+        mediaTitle: "YES 933",
+        url: "https://playerservices.streamtheworld.com/api/livestream-redirect/YES933AAC.aac"
+      }
+    };
+
+    var TIMER_MINUTES = 30;
+    var FADE_MS = 45000;
+    var RECONNECT_MS = 2500;
+    var STALL_MS = 8000;
+
+    var stationBtns = {
+      "958": document.getElementById("st-958"),
+      "933": document.getElementById("st-933")
+    };
+    var stopBtn = document.getElementById("stop");
+    var timerBtn = document.getElementById("timer");
+    var nowPlaying = document.getElementById("nowplaying");
+    var volumeSlider = document.getElementById("volume");
+
+    var currentStation = "958";
+    try {
+      var saved = localStorage.getItem("sg-radio-station");
+      if (saved && STREAMS[saved]) currentStation = saved;
+    } catch (_) {}
+
+    var userVolume = 1;
+    try {
+      var savedVol = localStorage.getItem("sg-radio-volume");
+      if (savedVol !== null) userVolume = Math.max(0, Math.min(1, parseFloat(savedVol)));
+    } catch (_) {}
+    volumeSlider.value = Math.round(userVolume * 100);
+
+    var audio = null;
+    var ctx = null;
+    var gain = null;
+    var canFade = false;
+    var useCors = true;
+    var corsFailed = false;
+
+    var wantPlay = false;
+    var connecting = false;
+    var fading = false;
+
+    var timerEndsAt = 0;
+    var fadeTimer = 0;
+    var uiTimer = 0;
+    var reconnectTimer = 0;
+    var stallTimer = 0;
+
+    function iconUrl(path) {
+      return new URL(path, location.href).href;
+    }
+
+    function formatRemain(ms) {
+      var total = Math.max(0, Math.ceil(ms / 1000));
+      var m = Math.floor(total / 60);
+      var s = total % 60;
+      return m + ":" + String(s).padStart(2, "0");
+    }
+
+    function applyVolume() {
+      if (gain && canFade && !fading) {
+        try { gain.gain.value = userVolume; } catch (_) {}
+      }
+      if (audio) {
+        try { audio.volume = userVolume; } catch (_) {}
+      }
+    }
+
+    function updateStationUI() {
+      Object.keys(stationBtns).forEach(function (id) {
+        stationBtns[id].classList.toggle("selected", id === currentStation && wantPlay);
+        stationBtns[id].classList.toggle("is-loading", id === currentStation && connecting);
+      });
+      if (wantPlay) {
+        nowPlaying.textContent = "正在播放：" + STREAMS[currentStation].label;
+        nowPlaying.classList.remove("idle");
+      } else {
+        nowPlaying.textContent = "未播放";
+        nowPlaying.classList.add("idle");
+      }
+    }
+
+    function updateTimerUI() {
+      if (!timerEndsAt) {
+        timerBtn.textContent = "播放 30 分钟后自动停止";
+        timerBtn.classList.remove("is-on");
+        timerBtn.setAttribute("aria-label", "30 分钟后自动停止（未开启）");
+        return;
+      }
+      var left = timerEndsAt - Date.now();
+      timerBtn.textContent = "剩 " + formatRemain(left) + "，再点一次取消";
+      timerBtn.classList.add("is-on");
+      timerBtn.setAttribute("aria-label", "倒计时 " + timerBtn.textContent);
+    }
+
+    function clearSleepGuards() {
+      clearTimeout(fadeTimer);
+      fadeTimer = 0;
+      clearInterval(uiTimer);
+      uiTimer = 0;
+    }
+
+    function resetGain() {
+      if (!gain) return;
+      try {
+        var now = ctx ? ctx.currentTime : 0;
+        gain.gain.cancelScheduledValues(now);
+        gain.gain.setValueAtTime(Math.max(userVolume, 0.001), now);
+      } catch (_) {
+        try { gain.gain.value = userVolume; } catch (__) {}
+      }
+    }
+
+    function disarmTimer() {
+      clearSleepGuards();
+      timerEndsAt = 0;
+      fading = false;
+      resetGain();
+      updateTimerUI();
+    }
+
+    function beginFadeAndStop(durationMs) {
+      if (fading) return;
+      fading = true;
+      var ms = Math.max(200, durationMs == null ? FADE_MS : durationMs);
+      clearTimeout(fadeTimer);
+
+      var finish = function () {
+        fading = false;
+        stopPlayback(true);
+      };
+
+      if (canFade && gain && ctx) {
+        try {
+          var g = gain.gain;
+          var now = ctx.currentTime;
+          var seconds = ms / 1000;
+          g.cancelScheduledValues(now);
+          g.setValueAtTime(Math.max(g.value, 0.001), now);
+          g.exponentialRampToValueAtTime(0.0001, now + seconds);
+          fadeTimer = setTimeout(finish, ms);
+          return;
+        } catch (_) {}
+      }
+      finish();
+    }
+
+    function syncTimer() {
+      if (!timerEndsAt) return;
+      var left = timerEndsAt - Date.now();
+      if (left <= 0) {
+        fading = false;
+        stopPlayback(true);
+        return;
+      }
+      if (left <= FADE_MS && !fading) beginFadeAndStop(left);
+      updateTimerUI();
+    }
+
+    function armTimer() {
+      clearSleepGuards();
+      fading = false;
+      resetGain();
+      var ms = TIMER_MINUTES * 60 * 1000;
+      timerEndsAt = Date.now() + ms;
+      fadeTimer = setTimeout(function () { beginFadeAndStop(FADE_MS); }, Math.max(0, ms - FADE_MS));
+      uiTimer = setInterval(syncTimer, 250);
+      updateTimerUI();
+    }
+
+    function toggleTimer() {
+      if (timerEndsAt) {
+        disarmTimer();
+        return;
+      }
+      armTimer();
+      if (!wantPlay) playStation(currentStation);
+    }
+
+    function clearReconnect() {
+      clearTimeout(reconnectTimer);
+      reconnectTimer = 0;
+      clearTimeout(stallTimer);
+      stallTimer = 0;
+    }
+
+    function scheduleReconnect() {
+      if (!wantPlay || fading || reconnectTimer) return;
+      connecting = true;
+      updateStationUI();
+      reconnectTimer = setTimeout(function () {
+        reconnectTimer = 0;
+        startStream(true);
+      }, RECONNECT_MS);
+    }
+
+    function onWaiting() {
+      if (!wantPlay || fading) return;
+      clearTimeout(stallTimer);
+      stallTimer = setTimeout(function () {
+        stallTimer = 0;
+        scheduleReconnect();
+      }, STALL_MS);
+    }
+
+    function onPlaying() {
+      connecting = false;
+      clearTimeout(stallTimer);
+      stallTimer = 0;
+      updateStationUI();
+      if (navigator.mediaSession) navigator.mediaSession.playbackState = "playing";
+    }
+
+    function onError() {
+      if (!wantPlay || fading) return;
+      if (useCors && !corsFailed) {
+        corsFailed = true;
+        useCors = false;
+        canFade = false;
+        startStream(true);
+        return;
+      }
+      scheduleReconnect();
+    }
+
+    function onEnded() {
+      if (wantPlay && !fading) scheduleReconnect();
+    }
+
+    function bindAudio(el) {
+      el.addEventListener("error", onError);
+      el.addEventListener("ended", onEnded);
+      el.addEventListener("playing", onPlaying);
+      el.addEventListener("waiting", onWaiting);
+      el.addEventListener("stalled", onWaiting);
+    }
+
+    function teardownAudio() {
+      if (!audio) return;
+      try { audio.pause(); } catch (_) {}
+      audio.removeAttribute("src");
+      try { audio.load(); } catch (_) {}
+      audio = null;
+    }
+
+    async function ensureGraph(el) {
+      canFade = false;
+      gain = null;
+      if (!useCors) return;
+      try {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!ctx || ctx.state === "closed") ctx = new AC();
+        if (ctx.state === "suspended") await ctx.resume();
+        var source = ctx.createMediaElementSource(el);
+        gain = ctx.createGain();
+        gain.gain.value = userVolume;
+        source.connect(gain);
+        gain.connect(ctx.destination);
+        canFade = true;
+      } catch (_) {
+        canFade = false;
+        gain = null;
+      }
+    }
+
+    async function startStream(isReconnect) {
+      if (!wantPlay) return;
+      connecting = true;
+      updateStationUI();
+      clearReconnect();
+
+      if (ctx && ctx.state === "suspended") {
+        try { await ctx.resume(); } catch (_) {}
+      }
+
+      if (!audio || isReconnect) {
+        teardownAudio();
+        audio = new Audio();
+        audio.preload = "auto";
+        audio.playsInline = true;
+        if (useCors) audio.crossOrigin = "anonymous";
+        bindAudio(audio);
+        await ensureGraph(audio);
+      }
+
+      applyVolume();
+      var url = STREAMS[currentStation].url + (isReconnect ? "?r=" + Date.now() : "");
+      audio.src = url;
+      try {
+        await audio.play();
+      } catch (err) {
+        if (!wantPlay) return;
+        if (useCors && !corsFailed) {
+          corsFailed = true;
+          useCors = false;
+          canFade = false;
+          startStream(true);
+          return;
+        }
+        scheduleReconnect();
+      }
+    }
+
+    function setMediaSession() {
+      if (!("mediaSession" in navigator)) return;
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: STREAMS[currentStation].mediaTitle,
+        artist: "Mediacorp",
+        album: "Live",
+        artwork: [
+          { src: iconUrl("./icons/icon-192.png"), sizes: "192x192", type: "image/png" },
+          { src: iconUrl("./icons/icon-512.png"), sizes: "512x512", type: "image/png" }
+        ]
+      });
+      navigator.mediaSession.setActionHandler("play", function () { if (!wantPlay) playStation(currentStation); });
+      navigator.mediaSession.setActionHandler("pause", function () { if (wantPlay) stopPlayback(false); });
+      navigator.mediaSession.setActionHandler("stop", function () { if (wantPlay) stopPlayback(false); });
+    }
+
+    function stopPlayback(fromTimer) {
+      wantPlay = false;
+      connecting = false;
+      fading = false;
+      clearReconnect();
+      if (fromTimer) {
+        clearSleepGuards();
+        timerEndsAt = 0;
+        updateTimerUI();
+      }
+      if (audio) {
+        try { audio.pause(); } catch (_) {}
+        audio.removeAttribute("src");
+        try { audio.load(); } catch (_) {}
+      }
+      resetGain();
+      updateStationUI();
+      if (navigator.mediaSession) navigator.mediaSession.playbackState = "paused";
+    }
+
+    function playStation(id) {
+      var switching = wantPlay && id !== currentStation;
+      currentStation = id;
+      try { localStorage.setItem("sg-radio-station", id); } catch (_) {}
+      wantPlay = true;
+      setMediaSession();
+      updateStationUI();
+      if (switching) {
+        teardownAudio();
+        audio = null;
+        useCors = !corsFailed;
+      }
+      startStream(switching);
+    }
+
+    Object.keys(stationBtns).forEach(function (id) {
+      stationBtns[id].addEventListener("click", function () {
+        if (wantPlay && id === currentStation) return;
+        playStation(id);
+      });
+    });
+
+    stopBtn.addEventListener("click", function () {
+      disarmTimer();
+      stopPlayback(false);
+    });
+
+    timerBtn.addEventListener("click", toggleTimer);
+
+    volumeSlider.addEventListener("input", function () {
+      userVolume = volumeSlider.value / 100;
+      try { localStorage.setItem("sg-radio-volume", String(userVolume)); } catch (_) {}
+      applyVolume();
+    });
+
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "visible") syncTimer();
+    });
+
+    updateStationUI();
+    updateTimerUI();
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("./sw.js");
+      });
+    }
+  </script>
+</body>
+</html>
